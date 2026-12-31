@@ -4,7 +4,7 @@ from bson import ObjectId
 from app.core.database import get_db
 from app.auth.jwt import get_current_user
 from app.models.schemas import ServiceCreate, ServiceUpdate
-from app.workers.monitor import run_single_check
+from app.workers.monitor import run_single_check, register_service_job
 
 router = APIRouter(prefix="/api/services", tags=["Services"])
 
@@ -78,6 +78,10 @@ async def create_service(
         svc = await db.services.find_one({"_id": svc_id})
     except Exception:
         pass  # First check failed gracefully
+
+    # Register repeating health check job immediately (no restart needed)
+    if svc:
+        register_service_job(db, svc)
 
     return svc_to_out(svc)
 
